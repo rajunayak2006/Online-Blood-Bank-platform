@@ -1,6 +1,6 @@
 # LifePulse – Online Blood Bank Platform
 
-LifePulse connects donors, patients, hospitals, and blood bank administrators. The original Flask/MySQL application remains in the repository for reference; the active full-stack application is the React, Express, and MongoDB implementation.
+LifePulse is a full-stack blood bank platform built with React, Node.js, Express, and MongoDB. It connects donors, patients, hospitals, and blood bank administrators.
 
 ## Requirements
 
@@ -34,7 +34,6 @@ For a production frontend bundle run `npm run build`. Set `CLIENT_ORIGIN` to the
 - Admin overview, status analytics, donor and patient account controls, request moderation, inventory updates, contact inquiry review, and donation entry.
 - Public inventory, donor search, standalone blood requests, and contact form.
 
-The former Python app can still be run with its original instructions, though it uses a separate MySQL database and is not connected to the new React application.
 
 
 ## Deploy to Render (demo)
