@@ -1,10 +1,12 @@
 require('dotenv').config();
-const express=require('express'),mongoose=require('mongoose'),cors=require('cors'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken');
+const express=require('express'),mongoose=require('mongoose'),cors=require('cors'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),path=require('node:path');
 const {User,Donor,Patient,BloodRequest,Donation,Message,Inventory,Contact}=require('./models');
-const app=express();app.use(cors({origin:process.env.CLIENT_ORIGIN||'http://localhost:5173'}));app.use(express.json());
+const app=express();if(process.env.CLIENT_ORIGIN)app.use(cors({origin:process.env.CLIENT_ORIGIN}));app.use(express.json());
 const groups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
-const tokenFor=u=>jwt.sign({id:u._id,role:u.role},process.env.JWT_SECRET||'dev-only-change-me',{expiresIn:'7d'});
-const auth=async(req,res,next)=>{try{let p=jwt.verify((req.headers.authorization||'').replace(/^Bearer /,''),process.env.JWT_SECRET||'dev-only-change-me');req.user=await User.findById(p.id);if(!req.user||!req.user.active)return res.status(401).json({error:'Account unavailable'});next()}catch{return res.status(401).json({error:'Please sign in'})}};
+const jwtSecret=process.env.JWT_SECRET||(process.env.NODE_ENV==='production'?null:'dev-only-change-me');
+if(!jwtSecret)throw new Error('JWT_SECRET must be configured in production');
+const tokenFor=u=>jwt.sign({id:u._id,role:u.role},jwtSecret,{expiresIn:'7d'});
+const auth=async(req,res,next)=>{try{let p=jwt.verify((req.headers.authorization||'').replace(/^Bearer /,''),jwtSecret);req.user=await User.findById(p.id);if(!req.user||!req.user.active)return res.status(401).json({error:'Account unavailable'});next()}catch{return res.status(401).json({error:'Please sign in'})}};
 const roles=(...r)=>(req,res,next)=>r.includes(req.user.role)?next():res.status(403).json({error:'You do not have permission for this action'});
 const wrap=f=>(req,res,next)=>Promise.resolve(f(req,res,next)).catch(next);
 const profile=u=>u.role==='donor'?Donor.findOne({user:u._id}):u.role==='patient'?Patient.findOne({user:u._id}):null;
@@ -32,6 +34,8 @@ app.delete('/api/admin/requests/:id',auth,roles('admin'),wrap(async(q,s)=>{await
 app.put('/api/admin/inventory/:group',auth,roles('admin'),wrap(async(q,s)=>{if(!groups.includes(q.params.group)||+q.body.units<0||+q.body.threshold<1)return s.status(400).json({error:'Invalid inventory values'});s.json(await Inventory.findOneAndUpdate({bloodGroup:q.params.group},{units:+q.body.units,threshold:+q.body.threshold,center:q.body.center||'LifePulse Central Blood Bank'},{upsert:true,new:true}))}));
 app.patch('/api/admin/contacts/:id',auth,roles('admin'),wrap(async(q,s)=>s.json(await Contact.findByIdAndUpdate(q.params.id,{status:q.body.status},{new:true}))));
 app.post('/api/admin/donations',auth,roles('admin'),wrap(async(q,s)=>{const d=await Donor.findById(q.body.donorId);if(!d)return s.status(404).json({error:'Donor not found'});const x=await Donation.create({donor:d._id,bloodGroup:d.bloodGroup,units:q.body.units||1,date:q.body.date||new Date(),center:q.body.center||'LifePulse Central Blood Bank',location:q.body.location||'',status:q.body.status||'Completed',hemoglobin:q.body.hemoglobin||13.8,notes:q.body.notes||''});if(x.status==='Completed'){d.totalDonations++;d.lastDonation=x.date;await d.save();await Inventory.updateOne({bloodGroup:d.bloodGroup},{$inc:{units:x.units}},{upsert:true})}s.status(201).json(x)}));
+app.use(express.static(path.join(__dirname,'../client/dist')));
+app.get('*',(q,s,n)=>{if(q.path.startsWith('/api/'))return s.status(404).json({error:'API route not found'});s.sendFile(path.join(__dirname,'../client/dist/index.html'),e=>{if(e)n(e)})});
 app.use((e,q,s,n)=>{console.error(e);s.status(e.code===11000?409:500).json({error:e.code===11000?'An account with this email already exists':process.env.NODE_ENV==='production'?'Something went wrong':e.message})});
-const port=process.env.PORT||5001;mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lifepulse').then(()=>app.listen(port,()=>console.log(`LifePulse API ready on http://localhost:${port}`))).catch(e=>{console.error('MongoDB connection failed:',e.message);process.exit(1)});
+const port=process.env.PORT||5001;mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lifepulse').then(()=>app.listen(port,'0.0.0.0',()=>console.log(`LifePulse API ready on http://localhost:${port}`))).catch(e=>{console.error('MongoDB connection failed:',e.message);process.exit(1)});
 

@@ -35,3 +35,16 @@ For a production frontend bundle run `npm run build`. Set `CLIENT_ORIGIN` to the
 - Public inventory, donor search, standalone blood requests, and contact form.
 
 The former Python app can still be run with its original instructions, though it uses a separate MySQL database and is not connected to the new React application.
+
+
+## Deploy to Render (demo)
+
+`render.yaml` configures one Render web service to build the React app and serve it with the Express API at one URL. It uses Render's free plan in Singapore. Free web services sleep after 15 minutes of inactivity and Render says they are for demos and hobby projects, not production workloads.
+
+1. Create an Atlas Free cluster and database user. Add your current computer's IP in Atlas Network Access. The free cluster is limited to 512 MB.
+2. Put the Atlas URI and the first admin's `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_PHONE`, and `ADMIN_LOCATION` in the ignored local `.env` file. Do not add secrets to Git or paste them into chat. Run `npm run setup:production` once. It creates the eight empty inventory groups and the first admin, without sample users or patient data.
+3. In Render, create a Blueprint from this GitHub repository and `render.yaml`; provide the same `MONGODB_URI`. Render generates `JWT_SECRET`.
+4. In Atlas Network Access, allow the outbound IP ranges listed in the Render service's **Connect > Outbound** tab. If the first deploy cannot reach Atlas, add these ranges and redeploy. Do not use `0.0.0.0/0`, which permits connections from any IP.
+5. Open the Render service URL and check `/api/health` for database connectivity.
+
+Do not run `npm run seed` against a production database: it deletes and recreates collections with demo credentials and sample records. This project is a demo and lacks the security, privacy, compliance, and operational controls needed for real patient information.
