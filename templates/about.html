@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}About Us | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">About LifePulse Blood Bank</h1>
+        <p class="mb-0">Bridging donors, patients, and hospitals through rapid, transparent, and verified blood coordination.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4 align-items-center mb-5">
+            <div class="col-lg-7">
+                <div class="card-modern p-4 p-lg-5">
+                    <span class="text-crimson fw-bold small text-uppercase">Our Mission</span>
+                    <h2 class="fw-bold mt-1 mb-3">Zero Delays During Critical Blood Emergencies</h2>
+                    <p class="text-secondary">
+                        During medical emergencies, families often spend precious hours calling multiple hospitals and unverified contacts. LifePulse centralizes live blood bank stock units and verified voluntary blood donors in one searchable, role-based platform.
+                    </p>
+                    <p class="text-secondary mb-4">
+                        Whether you are a voluntary donor tracking your 90-day eligibility and donation history, a patient searching for an urgent blood match by city and blood group, or an administrator overseeing blood reserves and donor verification, LifePulse streamlines every step.
+                    </p>
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <div class="fs-3 fw-bold text-crimson">{{ metrics.total_donors }}</div>
+                                <div class="small text-muted fw-semibold">Registered Donors</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <div class="fs-3 fw-bold text-crimson">{{ metrics.total_units }}</div>
+                                <div class="small text-muted fw-semibold">Available Units</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <div class="fs-3 fw-bold text-crimson">{{ metrics.total_donations }}</div>
+                                <div class="small text-muted fw-semibold">Donations Logged</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card-modern p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-clipboard-check text-crimson me-2"></i> Basic Donor Eligibility</h5>
+                    <ul class="list-unstyled d-grid gap-3 mb-0 small text-secondary">
+                        <li class="d-flex gap-2">
+                            <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                            <span><strong>Age:</strong> Between 18 and 65 years old.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                            <span><strong>Weight:</strong> Minimum 45 kg (50 kg preferred for whole blood).</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                            <span><strong>Hemoglobin:</strong> At least 12.5 g/dL at time of screening.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                            <span><strong>Interval:</strong> Minimum 90 days between whole blood donations.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                            <span><strong>Health:</strong> Free from active infections, fever, or recent major surgery.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blood Compatibility Chart -->
+        <div class="card-modern p-4">
+            <h4 class="fw-bold mb-1"><i class="fa-solid fa-dna text-crimson me-2"></i> Blood Group Compatibility Guide</h4>
+            <p class="text-muted small mb-3">Quick reference for red blood cell transfusion compatibility across all 8 ABO/Rh groups.</p>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0">
+                    <thead>
+                        <tr>
+                            <th>Blood Group</th>
+                            <th>Can Donate Red Cells To</th>
+                            <th>Can Receive Red Cells From</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in compatibility %}
+                        <tr>
+                            <td><span class="blood-badge-lg">{{ row.group }}</span></td>
+                            <td class="fw-semibold text-dark">{{ row.can_donate_to }}</td>
+                            <td class="text-secondary">{{ row.can_receive_from }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

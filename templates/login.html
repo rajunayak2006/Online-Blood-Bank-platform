@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Login | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center g-4">
+            <div class="col-lg-5">
+                <div class="card-modern p-4 p-lg-5">
+                    <div class="text-center mb-4">
+                        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="LifePulse" width="52" height="52" class="mb-2">
+                        <h3 class="fw-bold mb-1">Welcome Back</h3>
+                        <p class="text-muted small mb-0">Sign in to your Donor, Patient, or Admin account</p>
+                    </div>
+
+                    <!-- Optional Role Focus Tabs -->
+                    <div class="row g-2 mb-4">
+                        <div class="col-3">
+                            <button type="button" class="btn w-100 role-selector-btn py-2 px-1 small {% if not selected_role %}active{% endif %}" data-login-role="">
+                                All
+                            </button>
+                        </div>
+                        <div class="col-3">
+                            <button type="button" class="btn w-100 role-selector-btn py-2 px-1 small {% if selected_role == 'donor' %}active{% endif %}" data-login-role="donor">
+                                Donor
+                            </button>
+                        </div>
+                        <div class="col-3">
+                            <button type="button" class="btn w-100 role-selector-btn py-2 px-1 small {% if selected_role == 'patient' %}active{% endif %}" data-login-role="patient">
+                                Patient
+                            </button>
+                        </div>
+                        <div class="col-3">
+                            <button type="button" class="btn w-100 role-selector-btn py-2 px-1 small {% if selected_role == 'admin' %}active{% endif %}" data-login-role="admin">
+                                Admin
+                            </button>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" class="needs-validation" novalidate>
+                        <input type="hidden" id="expectedRoleInput" name="expected_role" value="{{ selected_role }}">
+
+                        <div class="mb-3">
+                            <label for="loginEmail" class="form-label">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-envelope text-crimson"></i></span>
+                                <input type="email" class="form-control" id="loginEmail" name="email"
+                                       value="{{ prefill_email }}" placeholder="name@example.com" required>
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="loginPassword" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-crimson"></i></span>
+                                <input type="password" class="form-control" id="loginPassword" name="password"
+                                       placeholder="Enter your password" minlength="6" required>
+                                <div class="invalid-feedback">Please enter your password.</div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-crimson w-100 py-2 mb-3">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i> Sign In
+                        </button>
+
+                        <div class="text-center small text-muted">
+                            New to LifePulse?
+                            <a href="{{ url_for('register', default_role='donor') }}" class="text-crimson fw-bold text-decoration-none">Register as Donor</a>
+                            or
+                            <a href="{{ url_for('register', default_role='patient') }}" class="text-crimson fw-bold text-decoration-none">Patient</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sample Demo Accounts Card for Quick Evaluation -->
+            <div class="col-lg-5">
+                <div class="card-modern p-4 h-100 bg-white">
+                    <span class="badge bg-soft-red text-crimson mb-2 align-self-start px-3 py-2 rounded-pill">
+                        <i class="fa-solid fa-flask me-1"></i> Demo & Testing Credentials
+                    </span>
+                    <h5 class="fw-bold mb-2">Quick Role Sign-In</h5>
+                    <p class="small text-secondary mb-4">
+                        Click any role below to auto-fill sample credentials from the seeded MySQL database and explore that dashboard.
+                    </p>
+
+                    <div class="d-grid gap-3">
+                        <div class="p-3 border rounded-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="text-dark"><i class="fa-solid fa-hand-holding-heart text-crimson me-2"></i> Donor Account</strong>
+                                <button type="button" class="btn btn-sm btn-outline-crimson"
+                                        data-demo-email="arjun.mehta@example.com"
+                                        data-demo-password="Donor@123"
+                                        data-demo-role="donor">
+                                    Use Credentials
+                                </button>
+                            </div>
+                            <div class="small text-muted">Email: <code>arjun.mehta@example.com</code> | Password: <code>Donor@123</code></div>
+                        </div>
+
+                        <div class="p-3 border rounded-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="text-dark"><i class="fa-solid fa-hospital-user text-crimson me-2"></i> Patient Account</strong>
+                                <button type="button" class="btn btn-sm btn-outline-crimson"
+                                        data-demo-email="rahul.kapoor@example.com"
+                                        data-demo-password="Patient@123"
+                                        data-demo-role="patient">
+                                    Use Credentials
+                                </button>
+                            </div>
+                            <div class="small text-muted">Email: <code>rahul.kapoor@example.com</code> | Password: <code>Patient@123</code></div>
+                        </div>
+
+                        <div class="p-3 border rounded-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="text-dark"><i class="fa-solid fa-user-shield text-crimson me-2"></i> Admin Account</strong>
+                                <button type="button" class="btn btn-sm btn-outline-crimson"
+                                        data-demo-email="admin@bloodbank.org"
+                                        data-demo-password="Admin@123"
+                                        data-demo-role="admin">
+                                    Use Credentials
+                                </button>
+                            </div>
+                            <div class="small text-muted">Email: <code>admin@bloodbank.org</code> | Password: <code>Admin@123</code></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

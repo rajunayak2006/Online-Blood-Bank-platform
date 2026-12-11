@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Donor Dashboard | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-white text-crimson fw-bold px-3 py-1 rounded-pill">{{ donor.blood_group }} Donor</span>
+                {% if donor.is_verified %}
+                    <span class="badge bg-success text-white px-3 py-1 rounded-pill">
+                        <i class="fa-solid fa-shield-check me-1"></i> Verified Donor
+                    </span>
+                {% else %}
+                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill">
+                        <i class="fa-solid fa-hourglass-half me-1"></i> Verification Pending
+                    </span>
+                {% endif %}
+            </div>
+            <h1 class="fw-bold mb-1">Welcome, {{ donor.full_name }}</h1>
+            <p class="mb-0"><i class="fa-solid fa-location-dot me-1"></i> {{ donor.location }} &bull; {{ eligibility.label }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('donor_toggle_availability') }}">
+            <button type="submit" class="btn {% if donor.availability == 'Available' %}btn-light text-success{% else %}btn-warning text-dark{% endif %} fw-bold px-4 py-2 shadow-sm">
+                <i class="fa-solid {% if donor.availability == 'Available' %}fa-toggle-on{% else %}fa-toggle-off{% endif %} me-2"></i>
+                Status: {{ donor.availability }} (Click to Toggle)
+            </button>
+        </form>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <!-- Donor KPI Summary -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Blood Group</span>
+                        <span class="kpi-icon bg-soft-red text-crimson"><i class="fa-solid fa-droplet"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ donor.blood_group }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Total Donations</span>
+                        <span class="kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-award"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ donor.total_donations }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Direct Requests</span>
+                        <span class="kpi-icon bg-warning-subtle text-warning"><i class="fa-solid fa-bell"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ direct_requests|length }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Matching Open Needs</span>
+                        <span class="kpi-icon bg-info-subtle text-info"><i class="fa-solid fa-truck-medical"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ matching_open_requests|length }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: Requests & Messages -->
+            <div class="col-lg-8">
+                <!-- Direct Blood Requests Assigned to Donor -->
+                <div class="card-modern p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-inbox text-crimson me-2"></i> Requests Assigned to You</h5>
+                        <span class="badge bg-light text-dark border">{{ direct_requests|length }} Total</span>
+                    </div>
+
+                    {% if direct_requests %}
+                    <div class="d-grid gap-3">
+                        {% for req in direct_requests %}
+                        <div class="border rounded-3 p-3 bg-light">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <span class="blood-badge-lg me-2">{{ req.blood_group }}</span>
+                                    <strong>{{ req.hospital_name }}</strong> ({{ req.location }})
+                                    <span class="badge badge-urgency-{{ req.urgency }} ms-2">{{ req.urgency }}</span>
+                                </div>
+                                <span class="badge badge-status-{{ req.status }} px-3 py-1">{{ req.status }}</span>
+                            </div>
+                            <p class="small text-secondary mb-2">
+                                <strong>Patient / Contact:</strong> {{ req.requester_name }} ({{ req.contact_phone }}) &bull;
+                                <strong>Units:</strong> {{ req.units_needed }} &bull;
+                                <strong>Required By:</strong> {{ req.required_date.strftime('%d %b %Y') if req.required_date else '-' }}
+                            </p>
+                            {% if req.reason %}
+                                <p class="small text-muted mb-2"><em>"{{ req.reason }}"</em></p>
+                            {% endif %}
+
+                            {% if req.status == 'Pending' %}
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <form method="POST" action="{{ url_for('donor_respond_request', request_id=req.id) }}" class="d-flex flex-grow-1 gap-2">
+                                    <input type="text" class="form-control form-control-sm" name="response_note"
+                                           placeholder="Optional note (e.g., arrival time)">
+                                    <button type="submit" name="action" value="accept" class="btn btn-sm btn-success fw-semibold text-nowrap">
+                                        <i class="fa-solid fa-check me-1"></i> Accept
+                                    </button>
+                                    <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap">
+                                        <i class="fa-solid fa-xmark me-1"></i> Decline
+                                    </button>
+                                </form>
+                            </div>
+                            {% elif req.status == 'Accepted' %}
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                                <span class="small text-success fw-semibold">
+                                    <i class="fa-solid fa-check-double me-1"></i> Accepted: {{ req.donor_response_note }}
+                                </span>
+                                <form method="POST" action="{{ url_for('donor_complete_request', request_id=req.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-crimson">
+                                        <i class="fa-solid fa-heart-circle-check me-1"></i> Mark Donation Completed
+                                    </button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No direct blood requests assigned to you right now.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Matching Open Blood Requests for Donor's Blood Group -->
+                <div class="card-modern p-4 mb-4">
+                    <h5 class="fw-bold mb-1"><i class="fa-solid fa-bullhorn text-crimson me-2"></i> Open {{ donor.blood_group }} Requests Near Network</h5>
+                    <p class="small text-muted mb-3">Unassigned emergency/community requests matching your blood group ({{ donor.blood_group }}).</p>
+
+                    {% if matching_open_requests %}
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Hospital & Location</th>
+                                    <th>Units / Date</th>
+                                    <th>Urgency</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for oreq in matching_open_requests %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ oreq.hospital_name }}</div>
+                                        <div class="small text-muted">{{ oreq.location }} &bull; {{ oreq.requester_name }}</div>
+                                    </td>
+                                    <td class="small">
+                                        <strong>{{ oreq.units_needed }} Unit(s)</strong><br>
+                                        {{ oreq.required_date.strftime('%d %b %Y') if oreq.required_date else '-' }}
+                                    </td>
+                                    <td><span class="badge badge-urgency-{{ oreq.urgency }}">{{ oreq.urgency }}</span></td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('donor_respond_request', request_id=oreq.id) }}">
+                                            <input type="hidden" name="response_note" value="Volunteered from open matching board">
+                                            <button type="submit" name="action" value="accept" class="btn btn-sm btn-crimson">
+                                                Accept Request
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No open unassigned requests for {{ donor.blood_group }} right now.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Messages from Patients -->
+                <div class="card-modern p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-comments text-crimson me-2"></i> Patient Messages</h5>
+                    {% if messages %}
+                    <div class="d-grid gap-3">
+                        {% for msg in messages %}
+                        <div class="border rounded-3 p-3 {% if msg.sender_role == 'donor' %}bg-soft-red{% else %}bg-light{% endif %}">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <strong>
+                                    {% if msg.sender_role == 'patient' %}
+                                        From {{ msg.patient_name }} ({{ msg.patient_location }})
+                                    {% else %}
+                                        You replied to {{ msg.patient_name }}
+                                    {% endif %}
+                                </strong>
+                                <span class="text-muted">{{ msg.created_at.strftime('%d %b, %I:%M %p') if msg.created_at else '' }}</span>
+                            </div>
+                            <div class="fw-semibold small text-crimson mb-1">{{ msg.subject }}</div>
+                            <p class="small mb-2">{{ msg.message }}</p>
+
+                            {% if msg.sender_role == 'patient' %}
+                            <form method="POST" action="{{ url_for('donor_reply_message') }}" class="d-flex gap-2">
+                                <input type="hidden" name="patient_id" value="{{ msg.patient_id }}">
+                                <input type="hidden" name="subject" value="Re: {{ msg.subject }}">
+                                <input type="text" class="form-control form-control-sm" name="message" placeholder="Write a quick reply..." required>
+                                <button type="submit" class="btn btn-sm btn-outline-crimson text-nowrap">Reply</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No patient inquiries received yet.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Recent Donation History -->
+                <div class="card-modern p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-crimson me-2"></i> Recent Donation History</h5>
+                        <a href="{{ url_for('donation_history') }}" class="btn btn-sm btn-outline-crimson">Full History & Log Donation</a>
+                    </div>
+                    {% if donations %}
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Center / Location</th>
+                                    <th>Units</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dn in donations %}
+                                <tr>
+                                    <td class="fw-semibold">{{ dn.donation_date.strftime('%d %b %Y') if dn.donation_date else '-' }}</td>
+                                    <td>
+                                        <div>{{ dn.blood_bank_center }}</div>
+                                        <div class="small text-muted">{{ dn.location }}</div>
+                                    </td>
+                                    <td>{{ dn.units_donated }} Unit(s)</td>
+                                    <td><span class="badge bg-success-subtle text-success">{{ dn.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No donations logged yet. <a href="{{ url_for('donation_history') }}">Log your first donation</a>.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Edit Donor Profile -->
+            <div class="col-lg-4">
+                <div class="card-modern p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-pen text-crimson me-2"></i> Update Donor Profile</h5>
+                    <form method="POST" action="{{ url_for('donor_update_profile') }}" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" class="form-control" name="full_name" value="{{ donor.full_name }}" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Blood Group</label>
+                                <select class="form-select" name="blood_group" required>
+                                    {% for bg in blood_groups %}
+                                    <option value="{{ bg }}" {% if donor.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Availability</label>
+                                <select class="form-select" name="availability" required>
+                                    <option value="Available" {% if donor.availability == 'Available' %}selected{% endif %}>Available</option>
+                                    <option value="Unavailable" {% if donor.availability == 'Unavailable' %}selected{% endif %}>Unavailable</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <label class="form-label">Age</label>
+                                <input type="number" class="form-control" name="age" min="18" max="65" value="{{ donor.age }}" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Weight (kg)</label>
+                                <input type="number" step="0.5" class="form-control" name="weight_kg" min="45" max="200" value="{{ donor.weight_kg }}" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" name="gender">
+                                    <option value="Male" {% if donor.gender == 'Male' %}selected{% endif %}>Male</option>
+                                    <option value="Female" {% if donor.gender == 'Female' %}selected{% endif %}>Female</option>
+                                    <option value="Other" {% if donor.gender == 'Other' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" name="phone" value="{{ donor.phone }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">City / Location</label>
+                            <input type="text" class="form-control" name="location" value="{{ donor.location }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            <input type="text" class="form-control" name="address" value="{{ donor.address }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Last Donation Date</label>
+                            <input type="date" class="form-control" name="last_donation_date"
+                                   value="{{ donor.last_donation_date.strftime('%Y-%m-%d') if donor.last_donation_date else '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Medical Notes</label>
+                            <textarea class="form-control" name="medical_notes" rows="2">{{ donor.medical_notes or '' }}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-crimson w-100">
+                            <i class="fa-solid fa-floppy-disk me-2"></i> Save Profile Changes
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

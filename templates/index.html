@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Donate Blood, Save Lives | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<!-- Hero Banner Section -->
+<section class="hero-banner">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="hero-badge">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                    <span>24/7 Verified Blood Network &bull; Instant Matching</span>
+                </div>
+                <h1 class="hero-title mb-3">
+                    Donate Blood, <span class="text-crimson">Save Lives</span>
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    LifePulse bridges blood donors, patients, hospitals, and regional blood banks on one unified platform—making verified donor discovery and real-time blood availability effortless when every second counts.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="{{ url_for('register', default_role='donor') }}" class="btn btn-crimson btn-lg px-4">
+                        <i class="fa-solid fa-hand-holding-heart me-2"></i> Register as Donor
+                    </a>
+                    <a href="{{ url_for('blood_request') }}" class="btn btn-outline-crimson btn-lg px-4">
+                        <i class="fa-solid fa-droplet me-2"></i> Request Blood
+                    </a>
+                </div>
+
+                <!-- Live Stats Strip -->
+                <div class="row g-3 pt-2">
+                    <div class="col-4">
+                        <div class="hero-stat-pill">
+                            <div class="stat-num">{{ metrics.available_donors }}</div>
+                            <div class="stat-label">Active Donors</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="hero-stat-pill">
+                            <div class="stat-num">{{ metrics.total_units }}</div>
+                            <div class="stat-label">Units in Stock</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="hero-stat-pill">
+                            <div class="stat-num">{{ metrics.lives_impacted }}+</div>
+                            <div class="stat-label">Lives Impacted</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 text-center">
+                <img src="{{ url_for('static', filename='images/hero-blood-bank.svg') }}"
+                     alt="Donate Blood Save Lives Illustration"
+                     class="img-fluid rounded-4">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Blood Group Availability Section -->
+<section class="section-padding bg-white border-bottom">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+            <div>
+                <span class="text-crimson fw-bold text-uppercase small">Live Inventory & Donor Network</span>
+                <h2 class="section-title mt-1 mb-1">Blood Group Availability</h2>
+                <p class="section-subtitle mb-0">
+                    Real-time stock units at LifePulse Central Blood Bank paired with active registered donors across all 8 blood groups.
+                </p>
+            </div>
+            <a href="{{ url_for('availability') }}" class="btn btn-outline-crimson">
+                <i class="fa-solid fa-chart-column me-2"></i> Detailed Availability & Charts
+            </a>
+        </div>
+
+        <div class="row g-3">
+            {% for item in availability %}
+            <div class="col-6 col-md-4 col-lg-3 reveal-up">
+                <div class="blood-group-card h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="blood-drop-pill">{{ item.blood_group }}</div>
+                        <span class="badge bg-{{ item.badge_class }}-subtle text-{{ item.badge_class }} border border-{{ item.badge_class }}-subtle px-2 py-1 rounded-pill">
+                            {{ item.stock_status }}
+                        </span>
+                    </div>
+                    <div class="mb-2">
+                        <div class="fs-4 fw-bold text-dark">{{ item.units_available }} <span class="fs-6 fw-normal text-muted">Units</span></div>
+                        <div class="small text-muted">
+                            <i class="fa-solid fa-users text-crimson me-1"></i>
+                            <strong>{{ item.available_donors }}</strong> available donor(s)
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <a href="{{ url_for('search_donors', blood_group=item.blood_group) }}" class="btn btn-sm btn-light border flex-fill fw-semibold">
+                            Find Donors
+                        </a>
+                        <a href="{{ url_for('blood_request', blood_group=item.blood_group) }}" class="btn btn-sm btn-crimson flex-fill">
+                            Request
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Why Donate Blood Section -->
+<section class="section-padding">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-crimson fw-bold text-uppercase small">Make A Difference</span>
+            <h2 class="section-title mt-1">Why Donate Blood?</h2>
+            <p class="section-subtitle mx-auto">
+                Voluntary blood donation is safe, takes under 45 minutes, and directly sustains emergency trauma care, surgeries, and cancer therapies.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3 reveal-up">
+                <div class="card-modern hover-lift p-4 h-100">
+                    <div class="kpi-icon bg-soft-red text-crimson mb-3">
+                        <i class="fa-solid fa-heart-circle-plus"></i>
+                    </div>
+                    <h5 class="fw-bold">Save Up to 3 Lives</h5>
+                    <p class="text-secondary small mb-0">
+                        A single 450 ml unit is separated into red cells, platelets, and plasma—helping up to three patients from one gift.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3 reveal-up">
+                <div class="card-modern hover-lift p-4 h-100">
+                    <div class="kpi-icon bg-soft-red text-crimson mb-3">
+                        <i class="fa-solid fa-stethoscope"></i>
+                    </div>
+                    <h5 class="fw-bold">Free Health Screening</h5>
+                    <p class="text-secondary small mb-0">
+                        Every donor receives pulse, blood pressure, hemoglobin, and infectious-disease screening prior to donation.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3 reveal-up">
+                <div class="card-modern hover-lift p-4 h-100">
+                    <div class="kpi-icon bg-soft-red text-crimson mb-3">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <h5 class="fw-bold">Healthy Cell Renewal</h5>
+                    <p class="text-secondary small mb-0">
+                        Your body replenishes plasma within 48 hours and stimulates fresh red blood cell production in bone marrow.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3 reveal-up">
+                <div class="card-modern hover-lift p-4 h-100">
+                    <div class="kpi-icon bg-soft-red text-crimson mb-3">
+                        <i class="fa-solid fa-shield-heart"></i>
+                    </div>
+                    <h5 class="fw-bold">Always Emergency Ready</h5>
+                    <p class="text-secondary small mb-0">
+                        Hospitals depend on verified voluntary donors every day because blood cannot be manufactured artificially.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Emergency Blood Requests Section -->
+<section class="section-padding bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+            <div>
+                <span class="text-crimson fw-bold text-uppercase small">Active Urgent Needs</span>
+                <h2 class="section-title mt-1 mb-1">Emergency Blood Requests</h2>
+                <p class="section-subtitle mb-0">
+                    Live active requests submitted by patients and hospital desks. Eligible donors can log in to respond immediately.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('search_donors') }}" class="btn btn-light border fw-semibold">
+                    <i class="fa-solid fa-magnifying-glass me-1"></i> Search Donors
+                </a>
+                <a href="{{ url_for('blood_request') }}" class="btn btn-crimson">
+                    <i class="fa-solid fa-plus me-1"></i> Submit Emergency Request
+                </a>
+            </div>
+        </div>
+
+        {% if emergency_requests %}
+        <div class="row g-3">
+            {% for req in emergency_requests %}
+            <div class="col-md-6 col-lg-4 reveal-up">
+                <div class="card-modern hover-lift p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="blood-badge-lg">{{ req.blood_group }}</span>
+                            <span class="badge badge-urgency-{{ req.urgency }} px-3 py-2 rounded-pill">
+                                {% if req.urgency == 'Critical' %}<i class="fa-solid fa-circle-exclamation me-1"></i>{% endif %}
+                                {{ req.urgency }}
+                            </span>
+                        </div>
+                        <h5 class="fw-bold mb-1">{{ req.hospital_name }}</h5>
+                        <p class="small text-secondary mb-2">
+                            <i class="fa-solid fa-location-dot text-crimson me-1"></i> {{ req.location }}
+                            &bull; Patient/Contact: <strong>{{ req.requester_name }}</strong>
+                        </p>
+                        <div class="d-flex justify-content-between small bg-light rounded-3 p-2 mb-3">
+                            <span>Required: <strong>{{ req.units_needed }} Unit(s)</strong></span>
+                            <span>By: <strong>{{ req.required_date.strftime('%d %b %Y') if req.required_date else '-' }}</strong></span>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <span class="badge badge-status-{{ req.status }} px-2 py-1">{{ req.status }}</span>
+                        {% if current_user and current_user.role == 'donor' %}
+                            <a href="{{ url_for('donor_dashboard') }}" class="btn btn-sm btn-crimson">Respond in Dashboard</a>
+                        {% else %}
+                            <a href="{{ url_for('search_donors', blood_group=req.blood_group, location=req.location) }}" class="btn btn-sm btn-outline-crimson">
+                                Match Donors
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card-modern p-5 text-center">
+            <i class="fa-solid fa-circle-check text-success fs-1 mb-3"></i>
+            <h5>No Pending Emergency Requests</h5>
+            <p class="text-muted mb-3">All urgent blood requirements are currently fulfilled. Need blood urgently? Submit a request anytime.</p>
+            <a href="{{ url_for('blood_request') }}" class="btn btn-crimson">Create Blood Request</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Quick Action Callout Banner -->
+<section class="py-5">
+    <div class="container">
+        <div class="card border-0 rounded-4 overflow-hidden shadow-sm" style="background: linear-gradient(125deg, #991B1B 0%, #C81E1E 65%, #DC2626 100%);">
+            <div class="card-body p-4 p-lg-5 text-white">
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-8">
+                        <h3 class="fw-bold mb-2">Ready to join our life-saving community?</h3>
+                        <p class="mb-0 text-white-50">
+                            Register in under 2 minutes as a voluntary Donor or Patient to connect directly with verified blood banks and emergency networks.
+                        </p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+                        <a href="{{ url_for('register', default_role='donor') }}" class="btn btn-light text-crimson fw-bold px-4">Donor Signup</a>
+                        <a href="{{ url_for('register', default_role='patient') }}" class="btn btn-outline-light fw-bold px-4">Patient Signup</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

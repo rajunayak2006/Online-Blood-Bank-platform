@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Donation History | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">
+            {% if donor_profile %}My Donation History{% else %}Blood Donation History{% endif %}
+        </h1>
+        <p class="mb-0">
+            {% if donor_profile %}
+                Track your completed blood donations, hemoglobin records, and 90-day donation eligibility.
+            {% else %}
+                Verified community blood donation log across regional blood bank centers.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        {% if donor_profile and eligibility %}
+        <!-- Donor Eligibility Banner -->
+        <div class="card-modern p-4 mb-4 bg-soft-red border-danger-subtle">
+            <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <span class="blood-badge-lg me-2">{{ donor_profile.blood_group }}</span>
+                    <strong class="fs-5">{{ donor_profile.full_name }}</strong>
+                    <div class="mt-2 small text-secondary">
+                        <i class="fa-solid fa-heart-circle-check text-crimson me-1"></i>
+                        <strong>Eligibility Status:</strong> {{ eligibility.label }}
+                        &bull; <strong>Total Donations:</strong> {{ donor_profile.total_donations }}
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="{{ url_for('donor_dashboard') }}" class="btn btn-outline-crimson btn-sm">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Donor Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="{% if current_user and current_user.role in ('donor', 'admin') %}col-lg-8{% else %}col-12{% endif %}">
+                <div class="card-modern p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-list-ul text-crimson me-2"></i> Donation Records ({{ donations|length }})</h5>
+
+                        {% if not donor_profile %}
+                        <form method="GET" action="{{ url_for('donation_history') }}" class="d-flex gap-2">
+                            <select class="form-select form-select-sm" name="blood_group" onchange="this.form.submit()">
+                                <option value="">All Blood Groups</option>
+                                {% for bg in blood_groups %}
+                                <option value="{{ bg }}" {% if bg_filter == bg %}selected{% endif %}>{{ bg }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    {% if donations %}
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    {% if not donor_profile %}<th>Donor</th>{% endif %}
+                                    <th>Group</th>
+                                    <th>Units</th>
+                                    <th>Center & City</th>
+                                    <th>Hb (g/dL)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dn in donations %}
+                                <tr>
+                                    <td class="fw-semibold text-nowrap">{{ dn.donation_date.strftime('%d %b %Y') if dn.donation_date else '-' }}</td>
+                                    {% if not donor_profile %}
+                                    <td>
+                                        {{ dn.donor_name }}
+                                        {% if dn.is_verified %}<i class="fa-solid fa-circle-check text-success ms-1"></i>{% endif %}
+                                    </td>
+                                    {% endif %}
+                                    <td><span class="blood-badge-lg">{{ dn.blood_group }}</span></td>
+                                    <td>{{ dn.units_donated }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ dn.blood_bank_center }}</div>
+                                        <div class="small text-muted">{{ dn.location }}</div>
+                                    </td>
+                                    <td>{{ dn.hemoglobin_level }}</td>
+                                    <td><span class="badge bg-success-subtle text-success">{{ dn.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No donation records found for the selected view.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if current_user and current_user.role in ('donor', 'admin') %}
+            <div class="col-lg-4">
+                <div class="card-modern p-4">
+                    <h5 class="fw-bold mb-1"><i class="fa-solid fa-plus-circle text-crimson me-2"></i> Log Donation Record</h5>
+                    <p class="small text-muted mb-3">Record a completed blood bank donation or schedule an upcoming center visit.</p>
+
+                    <form method="POST" action="{{ url_for('donation_history') }}" class="needs-validation" novalidate>
+                        {% if current_user.role == 'admin' %}
+                        <div class="mb-3">
+                            <label class="form-label">Select Donor *</label>
+                            <select class="form-select" name="donor_id" required>
+                                <option value="">Choose Donor</option>
+                                {% for d in all_donors %}
+                                <option value="{{ d.id }}">{{ d.full_name }} ({{ d.blood_group }} - {{ d.location }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label">Blood Bank / Hospital Center *</label>
+                            <input type="text" class="form-control" name="blood_bank_center"
+                                   placeholder="e.g., LifePulse Central Blood Bank" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">City / Location *</label>
+                            <input type="text" class="form-control" name="location"
+                                   value="{{ donor_profile.location if donor_profile else '' }}"
+                                   placeholder="City name" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Donation Date *</label>
+                                <input type="date" class="form-control" name="donation_date" value="{{ today_str }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Units Donated *</label>
+                                <input type="number" class="form-control" name="units_donated" min="1" max="3" value="1" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Hemoglobin (g/dL)</label>
+                                <input type="number" step="0.1" class="form-control" name="hemoglobin_level" min="10.0" max="20.0" value="13.8" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status">
+                                    <option value="Completed" selected>Completed</option>
+                                    <option value="Scheduled">Scheduled</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea class="form-control" name="notes" rows="2" placeholder="Voluntary camp or hospital drive"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-crimson w-100">
+                            <i class="fa-solid fa-save me-1"></i> Save Donation
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

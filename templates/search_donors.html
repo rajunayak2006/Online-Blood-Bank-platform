@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Search Blood Donors | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Search Available Blood Donors</h1>
+        <p class="mb-0">Filter verified voluntary donors by blood group, city/location, and real-time availability.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <!-- Filter Form -->
+        <div class="card-modern p-4 mb-4">
+            <form method="GET" action="{{ url_for('search_donors') }}" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Blood Group</label>
+                    <select class="form-select" name="blood_group">
+                        <option value="">All Blood Groups</option>
+                        {% for bg in blood_groups %}
+                        <option value="{{ bg }}" {% if filters.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">City / Location</label>
+                    <input type="text" class="form-control" name="location" list="citySuggestions"
+                           value="{{ filters.location }}" placeholder="e.g., Bengaluru, Mumbai">
+                    <datalist id="citySuggestions">
+                        {% for loc in locations %}
+                        <option value="{{ loc }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Availability</label>
+                    <select class="form-select" name="availability">
+                        <option value="Available" {% if filters.availability == 'Available' %}selected{% endif %}>Available Only</option>
+                        <option value="All" {% if filters.availability == 'All' %}selected{% endif %}>All Donors</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="verifiedOnlyCheck" name="verified_only" value="1"
+                               {% if filters.verified_only %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="verifiedOnlyCheck">
+                            Verified Only
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-crimson flex-fill">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Search
+                    </button>
+                    <a href="{{ url_for('search_donors') }}" class="btn btn-light border" title="Reset Filters">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">
+                Showing <span class="text-crimson">{{ donors|length }}</span> Matching Donor(s)
+            </h5>
+            <a href="{{ url_for('blood_request', blood_group=filters.blood_group) }}" class="btn btn-sm btn-outline-crimson">
+                <i class="fa-solid fa-droplet me-1"></i> Post General Blood Request Instead
+            </a>
+        </div>
+
+        {% if donors %}
+        <div class="row g-4">
+            {% for d in donors %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card-modern hover-lift p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="blood-drop-pill">{{ d.blood_group }}</div>
+                                <div>
+                                    <h5 class="fw-bold mb-0">
+                                        {{ d.full_name }}
+                                        {% if d.is_verified %}
+                                            <i class="fa-solid fa-circle-check text-success ms-1" title="Admin Verified Donor"></i>
+                                        {% endif %}
+                                    </h5>
+                                    <span class="small text-muted">
+                                        <i class="fa-solid fa-location-dot text-crimson me-1"></i>{{ d.location }}
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="badge {% if d.availability == 'Available' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} rounded-pill px-2 py-1">
+                                {{ d.availability }}
+                            </span>
+                        </div>
+
+                        <div class="small bg-light rounded-3 p-3 mb-3 d-grid gap-1">
+                            <div><strong>Phone:</strong> {{ d.phone }}</div>
+                            <div><strong>Age / Gender:</strong> {{ d.age }} yrs &bull; {{ d.gender }}</div>
+                            <div><strong>Completed Donations:</strong> {{ d.total_donations }}</div>
+                            {% if d.last_donation_date %}
+                                <div><strong>Last Donation:</strong> {{ d.last_donation_date.strftime('%d %b %Y') }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        {% if current_user and current_user.role == 'patient' %}
+                            <button type="button" class="btn btn-crimson btn-sm flex-fill"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#contactDonorModal"
+                                    data-donor-id="{{ d.id }}"
+                                    data-donor-name="{{ d.full_name }}"
+                                    data-donor-blood="{{ d.blood_group }}"
+                                    data-donor-location="{{ d.location }}">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Contact Donor
+                            </button>
+                            <a href="{{ url_for('blood_request', donor_id=d.id) }}" class="btn btn-outline-crimson btn-sm">
+                                Request Blood
+                            </a>
+                        {% elif not current_user %}
+                            <a href="{{ url_for('login', role='patient', next=request.full_path) }}" class="btn btn-crimson btn-sm flex-fill">
+                                <i class="fa-solid fa-right-to-bracket me-1"></i> Login as Patient to Contact
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('blood_request', donor_id=d.id) }}" class="btn btn-outline-crimson btn-sm flex-fill">
+                                Create Blood Request
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card-modern p-5 text-center">
+            <i class="fa-solid fa-user-slash text-muted fs-1 mb-3"></i>
+            <h5>No Donors Match Your Filter</h5>
+            <p class="text-muted mb-3">Try broadening the city name, selecting "All Donors", or submit an urgent blood request to notify matching donors.</p>
+            <a href="{{ url_for('blood_request', blood_group=filters.blood_group) }}" class="btn btn-crimson">Submit Blood Request</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Contact Donor Platform Modal -->
+<div class="modal fade" id="contactDonorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <span id="modalDonorBadge" class="blood-badge-lg me-2">O+</span>
+                    Contact <span id="modalDonorName">Donor</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="contactDonorForm" method="POST" action="#" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Subject *</label>
+                        <input type="text" class="form-control" id="modalSubjectInput" name="subject" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Message to Donor *</label>
+                        <textarea class="form-control" name="message" rows="3"
+                                  placeholder="Explain hospital location, required time, and units needed..." minlength="5" required></textarea>
+                        <div class="invalid-feedback">Please write at least 5 characters.</div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="create_request" value="1" id="alsoCreateRequestCheck" checked>
+                        <label class="form-check-label small fw-semibold" for="alsoCreateRequestCheck">
+                            Also create a trackable Blood Request in my dashboard
+                        </label>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small">Units Needed</label>
+                            <input type="number" class="form-control form-control-sm" name="units_needed" min="1" max="5" value="1">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Urgency</label>
+                            <select class="form-select form-select-sm" name="urgency">
+                                <option value="Urgent" selected>Urgent</option>
+                                <option value="Critical">Critical</option>
+                                <option value="Normal">Normal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-crimson">
+                        <i class="fa-solid fa-paper-plane me-1"></i> Send Message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

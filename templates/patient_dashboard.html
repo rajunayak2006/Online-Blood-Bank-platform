@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <span class="badge bg-white text-crimson fw-bold px-3 py-1 rounded-pill mb-2">Patient Portal</span>
+            <h1 class="fw-bold mb-1">Welcome, {{ patient.full_name }}</h1>
+            <p class="mb-0">
+                <i class="fa-solid fa-location-dot me-1"></i> {{ patient.location }}
+                {% if patient.hospital_name %} &bull; {{ patient.hospital_name }}{% endif %}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('search_donors') }}" class="btn btn-light text-crimson fw-bold">
+                <i class="fa-solid fa-magnifying-glass me-1"></i> Search Donors
+            </a>
+            <a href="{{ url_for('blood_request') }}" class="btn btn-outline-light fw-bold">
+                <i class="fa-solid fa-plus me-1"></i> New Blood Request
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <!-- Stats Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Total Requests</span>
+                        <span class="kpi-icon bg-soft-red text-crimson"><i class="fa-solid fa-file-medical"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ stats.total }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Pending</span>
+                        <span class="kpi-icon bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ stats.pending }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Accepted</span>
+                        <span class="kpi-icon bg-info-subtle text-info"><i class="fa-solid fa-handshake"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ stats.accepted }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Fulfilled</span>
+                        <span class="kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ stats.fulfilled }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <!-- My Blood Requests -->
+                <div class="card-modern p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-list-check text-crimson me-2"></i> My Blood Requests & Status</h5>
+                        <a href="{{ url_for('blood_request') }}" class="btn btn-sm btn-crimson">Submit Requirement</a>
+                    </div>
+
+                    {% if my_requests %}
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID / Group</th>
+                                    <th>Hospital & Date</th>
+                                    <th>Urgency</th>
+                                    <th>Status & Donor</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in my_requests %}
+                                <tr>
+                                    <td>
+                                        <span class="blood-badge-lg">{{ req.blood_group }}</span>
+                                        <div class="small text-muted mt-1">#{{ req.id }} &bull; {{ req.units_needed }} Unit(s)</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">{{ req.hospital_name }}</div>
+                                        <div class="small text-muted">{{ req.location }} &bull; By {{ req.required_date.strftime('%d %b %Y') if req.required_date else '-' }}</div>
+                                    </td>
+                                    <td><span class="badge badge-urgency-{{ req.urgency }}">{{ req.urgency }}</span></td>
+                                    <td>
+                                        <span class="badge badge-status-{{ req.status }} px-2 py-1">{{ req.status }}</span>
+                                        {% if req.donor_name %}
+                                            <div class="small text-dark mt-1">
+                                                <i class="fa-solid fa-user-check text-success me-1"></i>{{ req.donor_name }} ({{ req.donor_phone }})
+                                            </div>
+                                        {% endif %}
+                                        {% if req.donor_response_note %}
+                                            <div class="small text-muted fst-italic">"{{ req.donor_response_note }}"</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if req.status == 'Pending' %}
+                                        <form method="POST" action="{{ url_for('patient_cancel_request', request_id=req.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
+                                        </form>
+                                        {% else %}
+                                        <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">You have not submitted any blood requests yet.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Platform Messages with Donors -->
+                <div class="card-modern p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-comments text-crimson me-2"></i> Platform Messages with Donors</h5>
+                    {% if messages %}
+                    <div class="d-grid gap-3">
+                        {% for msg in messages %}
+                        <div class="border rounded-3 p-3 {% if msg.sender_role == 'donor' %}bg-soft-red{% else %}bg-light{% endif %}">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <strong>
+                                    {% if msg.sender_role == 'donor' %}
+                                        Reply from {{ msg.donor_name }} ({{ msg.donor_blood_group }})
+                                    {% else %}
+                                        You messaged {{ msg.donor_name }} ({{ msg.donor_blood_group }})
+                                    {% endif %}
+                                </strong>
+                                <span class="text-muted">{{ msg.created_at.strftime('%d %b, %I:%M %p') if msg.created_at else '' }}</span>
+                            </div>
+                            <div class="fw-semibold small text-crimson mb-1">{{ msg.subject }}</div>
+                            <p class="small mb-2">{{ msg.message }}</p>
+                            {% if msg.sender_role == 'donor' %}
+                            <form method="POST" action="{{ url_for('patient_send_message') }}" class="d-flex gap-2">
+                                <input type="hidden" name="donor_id" value="{{ msg.donor_id }}">
+                                <input type="hidden" name="subject" value="Re: {{ msg.subject }}">
+                                <input type="text" class="form-control form-control-sm" name="message" placeholder="Send follow-up reply..." required>
+                                <button type="submit" class="btn btn-sm btn-outline-crimson text-nowrap">Reply</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">
+                        No donor conversations yet. Visit <a href="{{ url_for('search_donors') }}">Search Blood Donors</a> to contact an available donor directly.
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Matching Donors & Update Profile -->
+            <div class="col-lg-4">
+                <div class="card-modern p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-users text-crimson me-2"></i> Suggested Available Donors</h5>
+                    {% if matching_donors %}
+                    <div class="d-grid gap-2">
+                        {% for md in matching_donors %}
+                        <div class="p-3 border rounded-3 bg-light d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold small">
+                                    {{ md.full_name }}
+                                    {% if md.is_verified %}<i class="fa-solid fa-circle-check text-success ms-1" title="Verified Donor"></i>{% endif %}
+                                </div>
+                                <div class="small text-muted">{{ md.location }} &bull; {{ md.phone }}</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="blood-badge-lg d-inline-block mb-1">{{ md.blood_group }}</span>
+                                <div>
+                                    <a href="{{ url_for('blood_request', donor_id=md.id) }}" class="btn btn-sm btn-crimson py-0 px-2">Request</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">Use Search Donors to browse all cities.</p>
+                    {% endif %}
+                </div>
+
+                <div class="card-modern p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-pen text-crimson me-2"></i> Update Patient Profile</h5>
+                    <form method="POST" action="{{ url_for('patient_update_profile') }}" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" class="form-control" name="full_name" value="{{ patient.full_name }}" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Blood Group</label>
+                                <select class="form-select" name="blood_group">
+                                    <option value="">Any / Unknown</option>
+                                    {% for bg in blood_groups %}
+                                    <option value="{{ bg }}" {% if patient.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Age</label>
+                                <input type="number" class="form-control" name="age" min="1" max="120" value="{{ patient.age or '' }}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" name="phone" value="{{ patient.phone }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">City / Location</label>
+                            <input type="text" class="form-control" name="location" value="{{ patient.location }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Hospital Name</label>
+                            <input type="text" class="form-control" name="hospital_name" value="{{ patient.hospital_name }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Emergency Contact</label>
+                            <input type="tel" class="form-control" name="emergency_contact" value="{{ patient.emergency_contact }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Medical Condition</label>
+                            <input type="text" class="form-control" name="medical_condition" value="{{ patient.medical_condition }}">
+                        </div>
+                        <button type="submit" class="btn btn-crimson w-100">Save Profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

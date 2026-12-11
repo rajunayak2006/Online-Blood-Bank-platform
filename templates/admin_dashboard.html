@@ -1,0 +1,435 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <span class="badge bg-white text-crimson fw-bold px-3 py-1 rounded-pill mb-2">
+                <i class="fa-solid fa-user-shield me-1"></i> Administrator Control Panel
+            </span>
+            <h1 class="fw-bold mb-1">Blood Bank Operations & Analytics</h1>
+            <p class="mb-0">Monitor stock reserves, verify donors, manage accounts, and coordinate blood requests.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('donation_history') }}" class="btn btn-light text-crimson fw-bold">
+                <i class="fa-solid fa-notes-medical me-1"></i> Log Donation
+            </a>
+            <a href="{{ url_for('availability') }}" class="btn btn-outline-light fw-bold">
+                <i class="fa-solid fa-droplet me-1"></i> Public Availability
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <!-- KPI Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Total Registered Donors</span>
+                        <span class="kpi-icon bg-soft-red text-crimson"><i class="fa-solid fa-hand-holding-heart"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ metrics.total_donors }}</div>
+                    <div class="small text-muted mt-1">{{ metrics.available_donors }} available &bull; {{ unverified_count }} pending verification</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Total Patients</span>
+                        <span class="kpi-icon bg-info-subtle text-info"><i class="fa-solid fa-hospital-user"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ metrics.total_patients }}</div>
+                    <div class="small text-muted mt-1">Active patient accounts</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Blood Requests</span>
+                        <span class="kpi-icon bg-warning-subtle text-warning"><i class="fa-solid fa-truck-medical"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ metrics.total_requests }}</div>
+                    <div class="small text-muted mt-1">{{ metrics.pending_requests }} pending &bull; {{ metrics.fulfilled_requests }} fulfilled</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Bank Stock Units</span>
+                        <span class="kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-vial-circle-check"></i></span>
+                    </div>
+                    <div class="kpi-value">{{ metrics.total_units }}</div>
+                    <div class="small text-muted mt-1">{{ metrics.total_donations }} total completed donations</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Charts Row (Chart.js) -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <div class="card-modern p-4 h-100">
+                    <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-column text-crimson me-2"></i> Blood Group Units & Donors</h6>
+                    <div style="height: 250px;">
+                        <canvas id="adminBloodGroupChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card-modern p-4 h-100">
+                    <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-line text-crimson me-2"></i> Monthly Donation Statistics</h6>
+                    <div style="height: 250px;">
+                        <canvas id="adminMonthlyDonationsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card-modern p-4 h-100">
+                    <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-crimson me-2"></i> Request Status</h6>
+                    <div style="height: 250px;">
+                        <canvas id="adminRequestStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Anchor Navigation -->
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a href="#inventory-section" class="btn btn-sm btn-outline-crimson">Blood Group Availability</a>
+            <a href="#requests-section" class="btn btn-sm btn-outline-crimson">Manage Blood Requests</a>
+            <a href="#donors-section" class="btn btn-sm btn-outline-crimson">Verify & Manage Donors</a>
+            <a href="#patients-section" class="btn btn-sm btn-outline-crimson">Manage Patients</a>
+            <a href="#inquiries-section" class="btn btn-sm btn-outline-crimson">Contact Inquiries</a>
+        </div>
+
+        <!-- 1. Blood Group Availability Monitor -->
+        <div id="inventory-section" class="card-modern p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-boxes-stacked text-crimson me-2"></i> Blood Group Stock Monitor & Update</h5>
+            <div class="row g-3">
+                {% for item in availability %}
+                <div class="col-sm-6 col-lg-3">
+                    <form method="POST" action="{{ url_for('admin_update_inventory') }}" class="p-3 border rounded-3 bg-light h-100">
+                        <input type="hidden" name="blood_group" value="{{ item.blood_group }}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="blood-badge-lg">{{ item.blood_group }}</span>
+                            <span class="badge bg-{{ item.badge_class }}-subtle text-{{ item.badge_class }}">{{ item.stock_status }}</span>
+                        </div>
+                        <div class="small text-muted mb-2">{{ item.available_donors }} available donor(s)</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-0">Units</label>
+                                <input type="number" class="form-control form-control-sm" name="units_available" min="0" max="1000" value="{{ item.units_available }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0">Min Alert</label>
+                                <input type="number" class="form-control form-control-sm" name="min_threshold" min="1" max="200" value="{{ item.min_threshold }}" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-crimson w-100">Update Stock</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 2. Manage Blood Requests -->
+        <div id="requests-section" class="card-modern p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-clipboard-list text-crimson me-2"></i> Manage Blood Requests ({{ requests_list|length }})</h5>
+                <input type="search" class="form-control form-control-sm w-auto" placeholder="Filter requests..." data-table-filter="adminRequestsTable">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0" id="adminRequestsTable">
+                    <thead>
+                        <tr>
+                            <th>ID / Group</th>
+                            <th>Requester & Hospital</th>
+                            <th>Urgency / Date</th>
+                            <th>Status & Admin Note</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in requests_list %}
+                        <tr>
+                            <td>
+                                <span class="blood-badge-lg">{{ r.blood_group }}</span>
+                                <div class="small text-muted mt-1">#{{ r.id }} &bull; {{ r.units_needed }} Unit(s)</div>
+                            </td>
+                            <td>
+                                <div class="fw-bold">{{ r.requester_name }} <span class="small fw-normal text-muted">({{ r.contact_phone }})</span></div>
+                                <div class="small text-secondary">{{ r.hospital_name }}, {{ r.location }}</div>
+                                {% if r.donor_name %}
+                                    <div class="small text-success">Donor: {{ r.donor_name }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-urgency-{{ r.urgency }}">{{ r.urgency }}</span>
+                                <div class="small text-muted mt-1">{{ r.required_date.strftime('%d %b %Y') if r.required_date else '-' }}</div>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_update_request', request_id=r.id) }}" class="d-flex flex-wrap gap-1 align-items-center">
+                                    <select class="form-select form-select-sm" name="status" style="width: 120px;">
+                                        {% for st in request_statuses %}
+                                        <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm" name="admin_note"
+                                           value="{{ r.admin_note }}" placeholder="Admin note..." style="width: 150px;">
+                                    <button type="submit" class="btn btn-sm btn-crimson">Save</button>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_delete_request', request_id=r.id) }}"
+                                      onsubmit="return confirm('Delete request #{{ r.id }}?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Request">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Manage & Verify Donors -->
+        <div id="donors-section" class="card-modern p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-user-check text-crimson me-2"></i> Verify & Manage Donors ({{ donors|length }})</h5>
+                <input type="search" class="form-control form-control-sm w-auto" placeholder="Filter donors..." data-table-filter="adminDonorsTable">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0" id="adminDonorsTable">
+                    <thead>
+                        <tr>
+                            <th>Donor</th>
+                            <th>Group & Status</th>
+                            <th>Location & Phone</th>
+                            <th>Verification</th>
+                            <th>Account Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in donors %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ d.full_name }}</div>
+                                <div class="small text-muted">{{ d.email }} &bull; {{ d.total_donations }} donation(s)</div>
+                            </td>
+                            <td>
+                                <span class="blood-badge-lg">{{ d.blood_group }}</span>
+                                <span class="badge {% if d.availability == 'Available' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} ms-1">
+                                    {{ d.availability }}
+                                </span>
+                            </td>
+                            <td class="small">
+                                <div>{{ d.location }}</div>
+                                <div class="text-muted">{{ d.phone }}</div>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_verify_donor', donor_id=d.id) }}">
+                                    <button type="submit" class="btn btn-sm {% if d.is_verified %}btn-success{% else %}btn-warning text-dark{% endif %}">
+                                        {% if d.is_verified %}
+                                            <i class="fa-solid fa-shield-check me-1"></i> Verified
+                                        {% else %}
+                                            <i class="fa-solid fa-shield-halved me-1"></i> Verify Now
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal" data-bs-target="#editDonorModal{{ d.id }}">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin_toggle_user_active', user_id=d.user_id) }}">
+                                        <button type="submit" class="btn btn-sm {% if d.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                                                title="{% if d.is_active %}Suspend{% else %}Activate{% endif %}">
+                                            <i class="fa-solid {% if d.is_active %}fa-ban{% else %}fa-check{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=d.user_id) }}"
+                                          onsubmit="return confirm('Delete donor account for {{ d.full_name }}?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Edit Donor Modals (Placed outside .table-responsive so overflow does not clip modals) -->
+            {% for d in donors %}
+            <div class="modal fade" id="editDonorModal{{ d.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 rounded-4">
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold">Edit Donor: {{ d.full_name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form method="POST" action="{{ url_for('admin_update_donor', donor_id=d.id) }}">
+                            <div class="modal-body">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label">Blood Group</label>
+                                        <select class="form-select" name="blood_group">
+                                            {% for bg in blood_groups %}
+                                            <option value="{{ bg }}" {% if d.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Availability</label>
+                                        <select class="form-select" name="availability">
+                                            <option value="Available" {% if d.availability == 'Available' %}selected{% endif %}>Available</option>
+                                            <option value="Unavailable" {% if d.availability == 'Unavailable' %}selected{% endif %}>Unavailable</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Location</label>
+                                    <input type="text" class="form-control" name="location" value="{{ d.location }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" name="phone" value="{{ d.phone }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Medical / Verification Notes</label>
+                                    <textarea class="form-control" name="medical_notes" rows="2">{{ d.medical_notes or '' }}</textarea>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="is_verified" value="1"
+                                           id="verifyCheck{{ d.id }}" {% if d.is_verified %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="verifyCheck{{ d.id }}">Verified Donor</label>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                                <button type="submit" class="btn btn-crimson">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 4. Manage Patients -->
+        <div id="patients-section" class="card-modern p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-hospital-user text-crimson me-2"></i> Manage Patient Accounts ({{ patients|length }})</h5>
+                <input type="search" class="form-control form-control-sm w-auto" placeholder="Filter patients..." data-table-filter="adminPatientsTable">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0" id="adminPatientsTable">
+                    <thead>
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Blood Group</th>
+                            <th>Location & Hospital</th>
+                            <th>Requests</th>
+                            <th>Account Status & Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in patients %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ p.full_name }}</div>
+                                <div class="small text-muted">{{ p.email }} &bull; {{ p.phone }}</div>
+                            </td>
+                            <td>
+                                {% if p.blood_group %}
+                                    <span class="blood-badge-lg">{{ p.blood_group }}</span>
+                                {% else %}
+                                    <span class="text-muted small">Not specified</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                <div>{{ p.location }}</div>
+                                <div class="text-muted">{{ p.hospital_name or 'No hospital listed' }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ p.request_count }} Request(s)</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge {% if p.is_active %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                                        {{ 'Active' if p.is_active else 'Suspended' }}
+                                    </span>
+                                    <form method="POST" action="{{ url_for('admin_toggle_user_active', user_id=p.user_id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                            {{ 'Suspend' if p.is_active else 'Activate' }}
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=p.user_id) }}"
+                                          onsubmit="return confirm('Delete patient account for {{ p.full_name }}?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. Contact Inquiries -->
+        <div id="inquiries-section" class="card-modern p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-envelope-open-text text-crimson me-2"></i> Contact Us Inquiries ({{ contact_inquiries|length }})</h5>
+            {% if contact_inquiries %}
+            <div class="table-responsive">
+                <table class="table table-modern mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sender</th>
+                            <th>Subject & Message</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for msg in contact_inquiries %}
+                        <tr>
+                            <td class="small">
+                                <strong>{{ msg.name }}</strong><br>
+                                {{ msg.email }}<br>
+                                <span class="text-muted">{{ msg.phone }}</span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ msg.subject }}</div>
+                                <div class="small text-secondary">{{ msg.message }}</div>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_update_contact_status', msg_id=msg.id) }}" class="d-flex gap-1">
+                                    <select class="form-select form-select-sm" name="status">
+                                        <option value="New" {% if msg.status == 'New' %}selected{% endif %}>New</option>
+                                        <option value="Reviewed" {% if msg.status == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+                                        <option value="Resolved" {% if msg.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-crimson">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">No contact inquiries yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

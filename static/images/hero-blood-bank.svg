@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none">
+  <defs>
+    <linearGradient id="bgCard" x1="0" y1="0" x2="560" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5F5"/>
+      <stop offset="100%" stop-color="#F3F4F6"/>
+    </linearGradient>
+    <linearGradient id="mainDrop" x1="220" y1="70" x2="340" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+    <filter id="softShadow" x="0" y="0" width="560" height="440" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#991B1B" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect x="16" y="16" width="528" height="408" rx="32" fill="url(#bgCard)" stroke="#FECACA" stroke-width="2"/>
+  <circle cx="280" cy="185" r="138" fill="#FEE2E2" opacity="0.65"/>
+  <circle cx="280" cy="185" r="105" fill="#FECACA" opacity="0.5"/>
+
+  <!-- Central Blood Drop -->
+  <g filter="url(#softShadow)">
+    <path d="M280 72C280 72 204 156 204 208C204 250 238 284 280 284C322 284 356 250 356 208C356 156 280 72 280 72Z" fill="url(#mainDrop)"/>
+    <path d="M228 209H252L264 180L282 238L298 196L308 209H332" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Floating Status Card Left -->
+  <rect x="44" y="88" width="144" height="72" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>
+  <circle cx="72" cy="124" r="14" fill="#FEE2E2"/>
+  <text x="72" y="129" text-anchor="middle" fill="#C81E1E" font-family="Arial, sans-serif" font-weight="bold" font-size="13">O+</text>
+  <text x="96" y="118" fill="#111827" font-family="Arial, sans-serif" font-weight="bold" font-size="13">Verified Donors</text>
+  <text x="96" y="138" fill="#059669" font-family="Arial, sans-serif" font-weight="600" font-size="11">Ready 24/7</text>
+
+  <!-- Floating Status Card Right -->
+  <rect x="372" y="236" width="146" height="72" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>
+  <circle cx="400" cy="272" r="14" fill="#D1FAE5"/>
+  <path d="M394 272L398 276L406 268" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="424" y="266" fill="#111827" font-family="Arial, sans-serif" font-weight="bold" font-size="13">Rapid Match</text>
+  <text x="424" y="286" fill="#4B5563" font-family="Arial, sans-serif" font-size="11">Hospital Connected</text>
+
+  <!-- Bottom Banner Strip -->
+  <rect x="64" y="330" width="432" height="58" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>
+  <circle cx="96" cy="359" r="12" fill="#C81E1E"/>
+  <path d="M96 353V365M90 359H102" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="120" y="355" fill="#111827" font-family="Arial, sans-serif" font-weight="bold" font-size="14">1 Donation = Up to 3 Lives Saved</text>
+  <text x="120" y="374" fill="#6B7280" font-family="Arial, sans-serif" font-size="12">Real-time blood stock &amp; emergency donor network</text>
+</svg>

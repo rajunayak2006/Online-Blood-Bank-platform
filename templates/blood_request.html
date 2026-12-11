@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Blood Request Form | LifePulse Online Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Submit a Blood Requirement</h1>
+        <p class="mb-0">Request blood from the LifePulse blood bank network or directly notify a matching donor.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card-modern p-4 p-lg-5">
+                    {% if target_donor %}
+                    <div class="alert alert-info border-0 rounded-3 d-flex align-items-center justify-content-between mb-4">
+                        <div>
+                            <i class="fa-solid fa-user-check me-2"></i>
+                            Direct request targeted to verified donor <strong>{{ target_donor.full_name }}</strong>
+                            ({{ target_donor.blood_group }}, {{ target_donor.location }}).
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if not current_user %}
+                    <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4">
+                        <span class="small">
+                            <i class="fa-solid fa-circle-info text-crimson me-1"></i>
+                            Sign in as a <strong>Patient</strong> to track all request status updates in your dashboard.
+                        </span>
+                        <a href="{{ url_for('login', role='patient', next=url_for('blood_request')) }}" class="btn btn-sm btn-outline-crimson text-nowrap ms-2">
+                            Patient Login
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('blood_request') }}" class="needs-validation" novalidate>
+                        {% if target_donor %}
+                        <input type="hidden" name="donor_id" value="{{ target_donor.id }}">
+                        {% endif %}
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Patient / Requester Name *</label>
+                                <input type="text" class="form-control" name="requester_name"
+                                       value="{{ patient.full_name if patient else request.form.get('requester_name', '') }}"
+                                       placeholder="Full name" minlength="2" required>
+                                <div class="invalid-feedback">Please enter requester name.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" name="requester_email"
+                                       value="{{ patient.email if patient else request.form.get('requester_email', '') }}"
+                                       placeholder="contact@example.com" required>
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Required Blood Group *</label>
+                                <select class="form-select" name="blood_group" required>
+                                    <option value="">Select Blood Group</option>
+                                    {% for bg in blood_groups %}
+                                    <option value="{{ bg }}"
+                                            {% if prefill_bg == bg or (patient and patient.blood_group == bg and not prefill_bg) %}selected{% endif %}>
+                                        {{ bg }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback">Please choose the needed blood group.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Units Needed (1 - 10) *</label>
+                                <input type="number" class="form-control" name="units_needed" min="1" max="10"
+                                       value="{{ request.form.get('units_needed', '1') }}" required>
+                                <div class="invalid-feedback">Enter between 1 and 10 units.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Urgency Level *</label>
+                                <select class="form-select" name="urgency" required>
+                                    {% for u in urgency_levels %}
+                                    <option value="{{ u }}" {% if u == 'Urgent' %}selected{% endif %}>{{ u }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Hospital / Clinic Name *</label>
+                                <input type="text" class="form-control" name="hospital_name"
+                                       value="{{ patient.hospital_name if patient else request.form.get('hospital_name', '') }}"
+                                       placeholder="e.g., Manipal Hospital" minlength="2" required>
+                                <div class="invalid-feedback">Please enter the hospital name.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">City / Location *</label>
+                                <input type="text" class="form-control" name="location"
+                                       value="{{ patient.location if patient else request.form.get('location', '') }}"
+                                       placeholder="e.g., Bengaluru" minlength="2" required>
+                                <div class="invalid-feedback">Please enter city/location.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Contact Phone Number *</label>
+                                <input type="tel" class="form-control" name="contact_phone"
+                                       value="{{ patient.phone if patient else request.form.get('contact_phone', '') }}"
+                                       placeholder="+91 98000 00000" minlength="8" required>
+                                <div class="invalid-feedback">Enter a valid contact phone number.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Required Date *</label>
+                                <input type="date" class="form-control" name="required_date"
+                                       min="{{ today_str }}" value="{{ today_str }}" required>
+                                <div class="invalid-feedback">Select the required date.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Clinical Reason / Notes</label>
+                                <textarea class="form-control" name="reason" rows="3"
+                                          placeholder="Describe surgery, trauma care, ward number, or component preference (e.g., packed red cells / platelets)."></textarea>
+                            </div>
+                            <div class="col-12 pt-2">
+                                <button type="submit" class="btn btn-crimson btn-lg w-100">
+                                    <i class="fa-solid fa-paper-plane me-2"></i> Submit Blood Request
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sidebar: Recent Active Requests & Emergency Contacts -->
+            <div class="col-lg-4">
+                <div class="card-modern p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-bolt text-crimson me-2"></i> Active Emergency Feed</h5>
+                    {% if recent_urgent %}
+                    <div class="d-grid gap-2">
+                        {% for item in recent_urgent %}
+                        <div class="p-3 border rounded-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="blood-badge-lg">{{ item.blood_group }}</span>
+                                <span class="badge badge-urgency-{{ item.urgency }}">{{ item.urgency }}</span>
+                            </div>
+                            <div class="fw-bold small">{{ item.hospital_name }}</div>
+                            <div class="small text-muted">{{ item.location }} &bull; {{ item.units_needed }} Unit(s)</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="small text-muted mb-0">No active emergency requests.</p>
+                    {% endif %}
+                </div>
+
+                <div class="card-modern p-4 bg-soft-red border-danger-subtle">
+                    <h6 class="fw-bold text-crimson"><i class="fa-solid fa-phone-volume me-2"></i> Need Immediate Dispatch?</h6>
+                    <p class="small text-secondary mb-2">
+                        For critical trauma situations, call our 24/7 central blood bank coordination desk immediately after submitting your request.
+                    </p>
+                    <div class="fw-bold text-dark">1800-103-25663 (Toll Free)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

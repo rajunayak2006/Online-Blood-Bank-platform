@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Donor' if selected_role == 'donor' else 'Patient' }} Registration | LifePulse{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card-modern p-4 p-lg-5">
+                    <div class="text-center mb-4">
+                        <span class="badge bg-soft-red text-crimson px-3 py-2 rounded-pill mb-2">
+                            <i class="fa-solid fa-user-plus me-1"></i> Create Your Account
+                        </span>
+                        <h2 class="fw-bold mb-1">Join LifePulse Blood Bank</h2>
+                        <p class="text-muted small mb-0">Select whether you want to register as a Blood Donor or a Patient</p>
+                    </div>
+
+                    <!-- Role Toggle Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <div class="role-selector-btn {% if selected_role == 'donor' %}active{% endif %}" data-register-role="donor">
+                                <i class="fa-solid fa-hand-holding-heart fs-4 d-block mb-1"></i>
+                                Register as Donor
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="role-selector-btn {% if selected_role == 'patient' %}active{% endif %}" data-register-role="patient">
+                                <i class="fa-solid fa-hospital-user fs-4 d-block mb-1"></i>
+                                Register as Patient
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('register') }}" class="needs-validation" novalidate>
+                        <input type="hidden" id="registerRoleInput" name="role" value="{{ selected_role }}">
+
+                        <!-- Shared Account Information -->
+                        <h6 class="fw-bold text-crimson text-uppercase small mb-3 border-bottom pb-2">
+                            1. Account & Contact Details
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" name="full_name"
+                                       value="{{ request.form.get('full_name', '') }}"
+                                       placeholder="e.g., Rohan Verma" minlength="2" required>
+                                <div class="invalid-feedback">Please enter your full name.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" name="email"
+                                       value="{{ request.form.get('email', '') }}"
+                                       placeholder="name@example.com" required>
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" name="phone"
+                                       value="{{ request.form.get('phone', '') }}"
+                                       placeholder="+91 98450 12345" minlength="8" required>
+                                <div class="invalid-feedback">Please enter a valid phone number (8-15 digits).</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">City / Location *</label>
+                                <input type="text" class="form-control" name="location"
+                                       value="{{ request.form.get('location', '') }}"
+                                       placeholder="e.g., Bengaluru, Mumbai, Delhi" minlength="2" required>
+                                <div class="invalid-feedback">Please enter your city or location.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Password *</label>
+                                <input type="password" class="form-control" id="regPassword" name="password"
+                                       placeholder="Minimum 6 characters" minlength="6" required>
+                                <div class="invalid-feedback">Password must be at least 6 characters.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirm Password *</label>
+                                <input type="password" class="form-control" id="regConfirmPassword" name="confirm_password"
+                                       placeholder="Re-enter password" minlength="6" required>
+                                <div class="invalid-feedback">Passwords must match.</div>
+                            </div>
+                        </div>
+
+                        <!-- Donor Specific Fields -->
+                        <div id="donorSpecificFields">
+                            <h6 class="fw-bold text-crimson text-uppercase small mb-3 border-bottom pb-2">
+                                2. Donor Medical & Availability Profile
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <label class="form-label">Blood Group *</label>
+                                    <select class="form-select" name="blood_group" required>
+                                        <option value="">Select Blood Group</option>
+                                        {% for bg in blood_groups %}
+                                        <option value="{{ bg }}" {% if request.form.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="invalid-feedback">Please choose your blood group.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Age (18 - 65) *</label>
+                                    <input type="number" class="form-control" name="age" min="18" max="65"
+                                           value="{{ request.form.get('age', '25') }}" required>
+                                    <div class="invalid-feedback">Donors must be 18 to 65 years old.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Weight (kg, min 45) *</label>
+                                    <input type="number" step="0.5" class="form-control" name="weight_kg" min="45" max="200"
+                                           value="{{ request.form.get('weight_kg', '62') }}" required>
+                                    <div class="invalid-feedback">Weight must be at least 45 kg.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Gender</label>
+                                    <select class="form-select" name="gender">
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Availability Status *</label>
+                                    <select class="form-select" name="availability" required>
+                                        <option value="Available" selected>Available to Donate</option>
+                                        <option value="Unavailable">Currently Unavailable</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Last Donation Date (Optional)</label>
+                                    <input type="date" class="form-control" name="last_donation_date"
+                                           value="{{ request.form.get('last_donation_date', '') }}">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Street / Area Address</label>
+                                    <input type="text" class="form-control" name="address"
+                                           value="{{ request.form.get('address', '') }}"
+                                           placeholder="Neighborhood or nearby landmark">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Medical / Eligibility Notes (Optional)</label>
+                                    <textarea class="form-control" name="medical_notes" rows="2"
+                                              placeholder="Any relevant health notes or preferred donation radius"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Patient Specific Fields -->
+                        <div id="patientSpecificFields" style="display: none;">
+                            <h6 class="fw-bold text-crimson text-uppercase small mb-3 border-bottom pb-2">
+                                2. Patient & Hospital Information
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <label class="form-label">Patient Blood Group (Optional)</label>
+                                    <select class="form-select" name="blood_group">
+                                        <option value="">Not Sure / Any</option>
+                                        {% for bg in blood_groups %}
+                                        <option value="{{ bg }}">{{ bg }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Age (Optional)</label>
+                                    <input type="number" class="form-control" name="age" min="1" max="120" placeholder="e.g., 38">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Gender</label>
+                                    <select class="form-select" name="gender">
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Hospital Name</label>
+                                    <input type="text" class="form-control" name="hospital_name"
+                                           placeholder="e.g., Apollo Specialty Hospital">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Emergency Contact Phone</label>
+                                    <input type="tel" class="form-control" name="emergency_contact"
+                                           placeholder="Alternate family or hospital phone">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Medical Requirement Summary (Optional)</label>
+                                    <input type="text" class="form-control" name="medical_condition"
+                                           placeholder="e.g., Planned surgery, trauma care, thalassemia support">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-crimson w-100 py-2 fs-6">
+                            <i class="fa-solid fa-check-circle me-2"></i> Complete Registration
+                        </button>
+
+                        <div class="text-center mt-3 small text-muted">
+                            Already registered? <a href="{{ url_for('login') }}" class="text-crimson fw-bold text-decoration-none">Sign in here</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
